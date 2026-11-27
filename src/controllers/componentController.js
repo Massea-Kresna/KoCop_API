@@ -33,6 +33,32 @@ export const ComponentController = {
     }
   },
 
+  async getImage(req, res) {
+    try {
+      const imageUrl = await ComponentModel.getImageById(req.params.id);
+      if (!imageUrl) {
+        return res.status(404).send("Not found");
+      }
+
+      const dataMatch = String(imageUrl).match(/^data:([^;]+);base64,(.+)$/s);
+      if (dataMatch) {
+        const mimeType = dataMatch[1];
+        const buffer = Buffer.from(dataMatch[2], "base64");
+        res.set("Content-Type", mimeType);
+        res.set("Cache-Control", "public, max-age=31536000, immutable");
+        return res.send(buffer);
+      }
+
+      if (/^https?:\/\//i.test(imageUrl)) {
+        return res.redirect(302, imageUrl);
+      }
+
+      return res.status(404).send("Not found");
+    } catch (error) {
+      return res.status(400).send(error.message);
+    }
+  },
+
   async create(req, res) {
     try {
       const data = await ComponentModel.create(req.body);

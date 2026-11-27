@@ -49,17 +49,31 @@ export const ComponentModel = {
   },
 
   async getAll(category) {
+    const selectCols = `id, sku, name, category, stock_qty, condition_status, specifications, created_at,
+      CASE
+        WHEN image_url LIKE 'data:%' THEN '/api/components/' || id || '/image?v=' || substr(md5(image_url), 1, 8)
+        ELSE image_url
+      END AS image_url`;
+
     if (category) {
       const { rows } = await pool.query(
-        "SELECT * FROM components WHERE category = $1 ORDER BY created_at DESC",
+        `SELECT ${selectCols} FROM components WHERE category = $1 ORDER BY created_at DESC`,
         [category]
       );
       return rows;
     }
     const { rows } = await pool.query(
-      "SELECT * FROM components ORDER BY created_at DESC"
+      `SELECT ${selectCols} FROM components ORDER BY created_at DESC`
     );
     return rows;
+  },
+
+  async getImageById(id) {
+    const { rows } = await pool.query(
+      "SELECT image_url FROM components WHERE id = $1",
+      [id]
+    );
+    return rows[0]?.image_url || null;
   },
 
   async getById(id) {
@@ -118,6 +132,12 @@ export const ComponentModel = {
       image_url,
     } = payload;
 
+    const safeImageUrl =
+      typeof image_url === "string" &&
+      /\/api\/components\/[^/]+\/image(\?.*)?$/i.test(image_url.trim())
+        ? null
+        : image_url;
+
     const { rows } = await pool.query(
       `UPDATE components
        SET sku = COALESCE($1, sku),
@@ -129,7 +149,7 @@ export const ComponentModel = {
            image_url = COALESCE($7, image_url)
        WHERE id = $8
        RETURNING *`,
-      [sku, name, category, stock_qty, condition_status, specifications, image_url, id]
+      [sku, name, category, stock_qty, condition_status, specifications, safeImageUrl, id]
     );
     return rows[0];
   },
