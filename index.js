@@ -21,6 +21,14 @@ app.get("/", (req, res) => {
   });
 });
 
+app.get("/api", (req, res) => {
+  res.json({
+    status: "ok",
+    service: "KoCop RESTful API",
+    endpoints: ["/api/components", "/api/airframes", "/api/flight-logs"],
+  });
+});
+
 app.use("/api/components", componentRoutes);
 app.use("/api/airframes", airframeRoutes);
 app.use("/api/flight-logs", flightLogRoutes);
