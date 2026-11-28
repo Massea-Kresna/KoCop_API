@@ -160,7 +160,14 @@ export const AirframeModel = {
         }
 
         await client.query(
-          "UPDATE components SET stock_qty = stock_qty - $1 WHERE id = $2",
+          `UPDATE components
+           SET stock_qty = stock_qty - $1,
+               condition_status = CASE
+                 WHEN stock_qty - $1 <= 0 THEN 'Stok Kosong'
+                 WHEN condition_status IN ('Stok Kosong', 'Stok Habis') THEN 'Ready'
+                 ELSE condition_status
+               END
+           WHERE id = $2`,
           [item.qty, item.component_id]
         );
         await client.query(
@@ -212,7 +219,14 @@ export const AirframeModel = {
       );
       for (const oldItem of oldItemsRes.rows) {
         await client.query(
-          "UPDATE components SET stock_qty = stock_qty + $1 WHERE id = $2",
+          `UPDATE components
+           SET stock_qty = stock_qty + $1,
+               condition_status = CASE
+                 WHEN stock_qty + $1 <= 0 THEN 'Stok Kosong'
+                 WHEN condition_status IN ('Stok Kosong', 'Stok Habis') THEN 'Ready'
+                 ELSE condition_status
+               END
+           WHERE id = $2`,
           [oldItem.qty, oldItem.component_id]
         );
       }
@@ -254,7 +268,14 @@ export const AirframeModel = {
         }
 
         await client.query(
-          "UPDATE components SET stock_qty = stock_qty - $1 WHERE id = $2",
+          `UPDATE components
+           SET stock_qty = stock_qty - $1,
+               condition_status = CASE
+                 WHEN stock_qty - $1 <= 0 THEN 'Stok Kosong'
+                 WHEN condition_status IN ('Stok Kosong', 'Stok Habis') THEN 'Ready'
+                 ELSE condition_status
+               END
+           WHERE id = $2`,
           [item.qty, item.component_id]
         );
         await client.query(
@@ -287,7 +308,14 @@ export const AirframeModel = {
       );
       for (const oldItem of oldItemsRes.rows) {
         await client.query(
-          "UPDATE components SET stock_qty = stock_qty + $1 WHERE id = $2",
+          `UPDATE components
+           SET stock_qty = stock_qty + $1,
+               condition_status = CASE
+                 WHEN stock_qty + $1 <= 0 THEN 'Stok Kosong'
+                 WHEN condition_status IN ('Stok Kosong', 'Stok Habis') THEN 'Ready'
+                 ELSE condition_status
+               END
+           WHERE id = $2`,
           [oldItem.qty, oldItem.component_id]
         );
       }

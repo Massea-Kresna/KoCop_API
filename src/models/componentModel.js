@@ -16,6 +16,19 @@ const CATEGORY_PREFIX = {
   Peripheral: "PER",
 };
 
+function normalizeStatus(stockQty, conditionStatus) {
+  const qty = Math.max(0, Number(stockQty) || 0);
+  if (qty <= 0) return "Stok Kosong";
+  if (
+    !conditionStatus ||
+    conditionStatus === "Stok Kosong" ||
+    conditionStatus === "Stok Habis"
+  ) {
+    return "Ready";
+  }
+  return conditionStatus;
+}
+
 export const ComponentModel = {
   async getNextSku(category, name = "") {
     const prefix =
@@ -49,7 +62,13 @@ export const ComponentModel = {
   },
 
   async getAll(category) {
-    const selectCols = `id, sku, name, category, stock_qty, condition_status, specifications, created_at,
+    const selectCols = `id, sku, name, category, stock_qty,
+      CASE
+        WHEN stock_qty <= 0 THEN 'Stok Kosong'
+        WHEN condition_status IS NULL OR condition_status IN ('Stok Kosong', 'Stok Habis') THEN 'Ready'
+        ELSE condition_status
+      END AS condition_status,
+      specifications, created_at,
       CASE
         WHEN image_url LIKE 'data:%' THEN '/api/components/' || id || '/image?v=' || substr(md5(image_url), 1, 8)
         ELSE image_url
@@ -78,7 +97,13 @@ export const ComponentModel = {
 
   async getById(id) {
     const { rows } = await pool.query(
-      `SELECT id, sku, name, category, stock_qty, condition_status, specifications, created_at,
+      `SELECT id, sku, name, category, stock_qty,
+        CASE
+          WHEN stock_qty <= 0 THEN 'Stok Kosong'
+          WHEN condition_status IS NULL OR condition_status IN ('Stok Kosong', 'Stok Habis') THEN 'Ready'
+          ELSE condition_status
+        END AS condition_status,
+        specifications, created_at,
         CASE
           WHEN image_url LIKE 'data:%' THEN '/api/components/' || id || '/image?v=' || substr(md5(image_url), 1, 8)
           ELSE image_url
@@ -117,11 +142,14 @@ export const ComponentModel = {
       image_url = null,
     } = payload;
 
+    const normalizedQty = Math.max(0, Number(stock_qty) || 0);
+    const normalizedStatus = normalizeStatus(normalizedQty, condition_status);
+
     const { rows } = await pool.query(
       `INSERT INTO components (sku, name, category, stock_qty, condition_status, specifications, image_url)
        VALUES ($1, $2, $3, $4, $5, $6, $7)
        RETURNING *`,
-      [sku, name, category, stock_qty, condition_status, specifications, image_url]
+      [sku, name, category, normalizedQty, normalizedStatus, specifications, image_url]
     );
     return rows[0];
   },
@@ -137,9 +165,14 @@ export const ComponentModel = {
       image_url,
     } = payload;
 
+    const normalizedQty =
+      stock_qty !== undefined && stock_qty !== null
+        ? Math.max(0, Number(stock_qty) || 0)
+        : null;
+
     const safeImageUrl =
       typeof image_url === "string" &&
-      /\/api\/components\/[^/]+\/image(\?.*)?$/i.test(image_url.trim())
+        /\/api\/components\/[^/]+\/image(\?.*)?$/i.test(image_url.trim())
         ? null
         : image_url;
 
@@ -149,12 +182,25 @@ export const ComponentModel = {
            name = COALESCE($2, name),
            category = COALESCE($3, category),
            stock_qty = COALESCE($4, stock_qty),
-           condition_status = COALESCE($5, condition_status),
+           condition_status = CASE
+             WHEN COALESCE($4, stock_qty) <= 0 THEN 'Stok Kosong'
+             WHEN COALESCE($5, condition_status) IN ('Stok Kosong', 'Stok Habis') THEN 'Ready'
+             ELSE COALESCE($5, condition_status)
+           END,
            specifications = COALESCE($6, specifications),
            image_url = COALESCE($7, image_url)
        WHERE id = $8
        RETURNING *`,
-      [sku, name, category, stock_qty, condition_status, specifications, safeImageUrl, id]
+      [
+        sku,
+        name,
+        category,
+        normalizedQty,
+        condition_status,
+        specifications,
+        safeImageUrl,
+        id,
+      ]
     );
     return rows[0];
   },
