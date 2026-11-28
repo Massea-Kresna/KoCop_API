@@ -10,7 +10,8 @@ export const pool = new Pool({
   ssl: {
     rejectUnauthorized: false,
   },
-  idleTimeoutMillis: 30000,
+  max: 1,                       // serverless: 1 koneksi per instance
+  idleTimeoutMillis: 10000,     // lepas koneksi lebih cepat saat idle
   connectionTimeoutMillis: 10000,
 });
 
