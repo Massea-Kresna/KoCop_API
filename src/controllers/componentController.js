@@ -46,6 +46,7 @@ export const ComponentController = {
         const buffer = Buffer.from(dataMatch[2], "base64");
         res.set("Content-Type", mimeType);
         res.set("Cache-Control", "public, max-age=31536000, immutable");
+        res.set("CDN-Cache-Control", "public, max-age=31536000, immutable");
         return res.send(buffer);
       }
 

@@ -78,7 +78,12 @@ export const ComponentModel = {
 
   async getById(id) {
     const { rows } = await pool.query(
-      "SELECT * FROM components WHERE id = $1",
+      `SELECT id, sku, name, category, stock_qty, condition_status, specifications, created_at,
+        CASE
+          WHEN image_url LIKE 'data:%' THEN '/api/components/' || id || '/image?v=' || substr(md5(image_url), 1, 8)
+          ELSE image_url
+        END AS image_url
+       FROM components WHERE id = $1`,
       [id]
     );
     const component = rows[0];
